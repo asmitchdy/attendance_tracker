@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>College Attendance Tracker (75% Cutoff)</title>
+  <style>
+    :root, [data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #4f46e5;
+      --primary-2: #06b6d4;
+      --green: #059669;
+      --green-bg: rgba(16, 185, 129, 0.12);
+      --amber: #d97706;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --red: #dc2626;
+      --red-bg: rgba(239, 68, 68, 0.12);
+      --purple: #7c3aed;
+      --purple-bg: rgba(139, 92, 246, 0.12);
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      --shadow-hover: 0 14px 34px rgba(79, 70, 229, 0.14);
+      --header-bg: rgba(255, 255, 255, 0.85);
+      --cutoff-line: #0f172a;
+      --radius: 14px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-2: #273449;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-2: #22d3ee;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.15);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.15);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.15);
+      --purple: #a855f7;
+      --purple-bg: rgba(168, 85, 247, 0.15);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --shadow-hover: 0 14px 34px rgba(99, 102, 241, 0.22);
+      --header-bg: rgba(15, 23, 42, 0.85);
+      --cutoff-line: #ffffff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: 48px;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* Animated Motion Gradient Utility */
+    @keyframes gradientFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @keyframes floatOrb1 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(40px, -30px) scale(1.08); }
+    }
+
+    @keyframes floatOrb2 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-35px, 35px) scale(1.1); }
+    }
+
+    .motion-gradient {
+      background: linear-gradient(120deg, #4f46e5, #06b6d4, #8b5cf6, #4f46e5);
+      background-size: 250% 250%;
+      animation: gradientFlow 7s ease infinite;
+      color: #fff;
+      border: none;
+    }
+
+    /* ==================== LOGIN SCREEN & VISUALS ==================== */
+    #auth-screen {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow: hidden;
+      background-image: radial-gradient(var(--border) 1px, transparent 1px);
+      background-size: 26px 26px;
+    }
+
+    .bg-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(75px);
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb-1 {
+      width: 380px;
+      height: 380px;
+      background: linear-gradient(135deg, #6366f1, #06b6d4);
+      top: -90px;
+      left: -80px;
+      animation: floatOrb1 11s ease-in-out infinite;
+    }
+
+    .orb-2 {
+      width: 340px;
+      height: 340px;
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      bottom: -90px;
+      right: -70px;
+      animation: floatOrb2 13s ease-in-out infinite;
+    }
+
+    .orb-3 {
+      width: 220px;
+      height: 220px;
+      background: linear-gradient(135deg, #10b981, #3b82f6);
+      top: 55%;
+      left: 65%;
+      opacity: 0.28;
+      animation: floatOrb1 9s ease-in-out infinite reverse;
+    }
+
+    .auth-theme-toggle {
+      position: absolute;
+      top: 18px;
+      right: 20px;
+      z-index: 10;
+    }
+
+    .auth-card {
+      position: relative;
+      z-index: 2;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 30px;
+      width: 100%;
+      max-width: 425px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .auth-title { font-size: 1.45rem; font-weight: 800; margin-bottom: 4px; }
+    .auth-sub { font-size: 0.88rem; color: var(--muted); margin-bottom: 18px; }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg);
+      padding: 5px;
+      border-radius: 11px;
+      margin-bottom: 18px;
+    }
+
+    .auth-tab {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 9px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .auth-tab:hover:not(.active) { color: var(--text); transform: translateY(-1px); }
+    .auth-tab.active {
+      background: linear-gradient(120deg, #4f46e5, #06b6d4);
+      background-size: 200% 200%;
+      animation: gradientFlow 6s ease infinite;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+    }
+
+    .phone-input-group {
+      display: grid;
+      grid-template-columns: 80px 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .pin-row { display: flex; gap: 8px; margin-bottom: 14px; }
+
+    .forgot-link-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: -6px;
+      margin-bottom: 14px;
+    }
+
+    .text-link {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+    .text-link:hover { text-decoration: underline; filter: none; }
+
+    /* ==================== APP SHELL ==================== */
+    #app-shell { display: none; }
+
+    header {
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 13px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { font-size: 1.15rem; font-weight: 800; }
+
+    .cutoff-pill {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.2px;
+    }
+
+    .user-pill {
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: var(--surface-2);
+      border-color: var(--border);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(120deg, #4f46e5, #06b6d4, #8b5cf6);
+      background-size: 220% 220%;
+      animation: gradientFlow 6s ease infinite;
+      color: #fff;
+      box-shadow: 0 5px 16px rgba(79, 70, 229, 0.3);
+      transform: translateY(-1px);
+    }
+
+    main { max-width: 1120px; margin: 24px auto; padding: 0 20px; }
+
+    .tab-panel { display: none; animation: fadeIn 0.2s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+      box-shadow: var(--shadow-hover);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+
+    .card-title { font-size: 1rem; font-weight: 700; }
+    .stat-label { font-size: 0.82rem; color: var(--muted); }
+    .stat-value { font-size: 1.9rem; font-weight: 800; margin-top: 4px; }
+
+    .badge { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+    .badge-green { background: var(--green-bg); color: var(--green); }
+    .badge-amber { background: var(--amber-bg); color: var(--amber); }
+    .badge-red { background: var(--red-bg); color: var(--red); }
+    .badge-purple { background: var(--purple-bg); color: var(--purple); }
+    .badge-muted { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+
+    button, .btn {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 9px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    button:hover, .btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
+    .btn-primary {
+      background: linear-gradient(120deg, #4f46e5, #06b6d4, #6366f1);
+      background-size: 220% 220%;
+      animation: gradientFlow 6s ease infinite;
+      border: none;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25);
+    }
+    .btn-green { background: var(--green-bg); border-color: rgba(16,185,129,0.35); color: var(--green); }
+    .btn-red { background: var(--red-bg); border-color: rgba(239,68,68,0.35); color: var(--red); }
+    .btn-purple { background: var(--purple-bg); border-color: rgba(139,92,246,0.35); color: var(--purple); }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+    .btn-full { width: 100%; padding: 11px 14px; font-size: 0.95rem; }
+
+    input, select, textarea {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      width: 100%;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+
+    label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+
+    .progress-wrap { position: relative; height: 10px; background: var(--bg); border-radius: 999px; overflow: visible; margin: 10px 0; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+    .cutoff-line { position: absolute; left: 75%; top: -4px; bottom: -4px; width: 2px; background: var(--cutoff-line); opacity: 0.75; }
+
+    .lecture-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      transition: transform 0.15s ease;
+    }
+    .lecture-item:hover { transform: translateX(2px); }
+    .lecture-info { display: flex; align-items: center; gap: 10px; }
+    .color-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .lecture-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    .calendar-layout { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+    @media (max-width: 820px) { .calendar-layout { grid-template-columns: 1fr; } }
+
+    .cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .cal-weekdays div { text-align: center; font-size: 0.78rem; color: var(--muted); padding-bottom: 6px; font-weight: 700; }
+    .cal-day {
+      aspect-ratio: 1 / 1;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: 0.15s;
+      min-height: 54px;
+    }
+    .cal-day:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .cal-day.empty { background: transparent; border-color: transparent; cursor: default; transform: none; }
+    .cal-day.selected { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(79,70,229,0.28); }
+    .cal-day.today { border-color: var(--amber); }
+    .cal-day-num { font-size: 0.82rem; font-weight: 700; }
+    .cal-dots { display: flex; gap: 3px; flex-wrap: wrap; }
+    .cal-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 440px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    .modal-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+    .alert-box { padding: 11px 12px; border-radius: 10px; font-size: 0.85rem; margin: 12px 0; }
+    .alert-red { background: var(--red-bg); border: 1px solid rgba(239,68,68,0.35); color: var(--red); }
+    .alert-green { background: var(--green-bg); border: 1px solid rgba(16,185,129,0.35); color: var(--green); }
+
+    .empty-state { text-align: center; padding: 28px 16px; color: var(--muted); font-size: 0.9rem; }
+    .section-title { font-size: 1.05rem; font-weight: 700; margin: 22px 0 12px; display: flex; align-items: center; justify-content: space-between; }
+  </style>
+</head>
+<body>
+
+<!-- ==================== PHONE + PIN LOGIN SCREEN ==================== -->
+<section id="auth-screen">
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <button class="btn-sm auth-theme-toggle" onclick="toggleTheme()" id="auth-theme-btn">Dark Mode</button>
+
+  <div class="auth-card">
+    <div style="margin-bottom:10px;">
+      <span class="cutoff-pill motion-gradient">75% Cutoff Tracker</span>
+    </div>
+    <h2 class="auth-title" id="auth-heading">Welcome Back</h2>
+    <p class="auth-sub" id="auth-subheading">Sign in with your phone number and PIN to access your attendance.</p>
+
+    <div class="auth-tabs" id="auth-tabs-bar">
+      <button class="auth-tab active" id="tab-login" onclick="switchAuthMode('login')">Login</button>
+      <button class="auth-tab" id="tab-register" onclick="switchAuthMode('register')">Create Account</button>
+    </div>
+
+    <!-- Name field (only in Create Account) -->
+    <div id="name-field-wrap" style="display:none; margin-bottom:12px;">
+      <label>Your Name</label>
+      <input type="text" id="user-name-input" placeholder="e.g. Aarav Sharma" />
+    </div>
+
+    <label>Phone Number</label>
+    <div class="phone-input-group">
+      <input type="text" id="country-code" value="+91" placeholder="+91" />
+      <input type="tel" id="phone-number" placeholder="9876543210" />
+    </div>
+
+    <!-- PIN field (hidden in Forgot PIN mode until generated) -->
+    <div id="pin-field-wrap">
+      <label id="pin-label">Enter Your PIN</label>
+      <div class="pin-row">
+        <input type="password" id="pin-input" maxlength="6" inputmode="numeric" placeholder="4-digit PIN" />
+        <button type="button" id="gen-pin-btn" onclick="generatePin()" style="display:none; white-space:nowrap;">Generate PIN</button>
+      </div>
+    </div>
+
+    <div class="forgot-link-row" id="forgot-link-wrap">
+      <button type="button" class="text-link" onclick="switchAuthMode('forgot')">Forgot PIN?</button>
+    </div>
+
+    <button class="btn-primary btn-full" id="auth-submit-btn" onclick="handleAuthSubmit()">Login</button>
+
+    <div id="back-to-login-wrap" style="display:none; margin-top:10px;">
+      <button type="button" class="btn-full" onclick="switchAuthMode('login')">Back to Login</button>
+    </div>
+
+    <div id="auth-status"></div>
+  </div>
+</section>
+
+<!-- ==================== MAIN APP SHELL ==================== -->
+<div id="app-shell">
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Attendance Tracker</h1>
+        <span class="cutoff-pill motion-gradient">75% Cutoff</span>
+        <span class="user-pill" id="logged-in-badge"></span>
+      </div>
+      <nav>
+        <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+        <button class="tab-btn" data-tab="calendar">Calendar</button>
+        <button class="tab-btn" data-tab="routine">Routine & Subjects</button>
+        <button class="tab-btn" data-tab="holidays">Cancelled / Holidays</button>
+        <button class="btn-sm" onclick="toggleTheme()" id="header-theme-btn">Dark Mode</button>
+        <button class="btn-sm btn-red" onclick="logoutUser()">Logout</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- DASHBOARD TAB -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <div class="grid-3" id="summary-cards"></div>
+
+      <div class="card" style="margin-bottom: 22px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Today's Classes (<span id="today-label"></span>)</div>
+            <div class="stat-label">Synced automatically from your weekly routine</div>
+          </div>
+          <button class="btn-purple btn-sm" onclick="markWholeDayHoliday(getTodayStr())">Mark Today Holiday</button>
+        </div>
+        <div id="today-classes-list"></div>
+      </div>
+
+      <div class="section-title">
+        <span>Subjects Overview</span>
+        <span class="stat-label">Marker line on bar = 75% cutoff</span>
+      </div>
+      <div class="grid-2" id="subject-cards"></div>
+    </section>
+
+    <!-- CALENDAR TAB -->
+    <section id="tab-calendar" class="tab-panel">
+      <div class="calendar-layout">
+        <div class="card">
+          <div class="card-header">
+            <button class="btn-sm" onclick="changeMonth(-1)">&larr; Prev</button>
+            <div class="card-title" id="cal-month-title"></div>
+            <button class="btn-sm" onclick="changeMonth(1)">Next &rarr;</button>
+          </div>
+          <div class="cal-weekdays">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          </div>
+          <div class="cal-grid" id="cal-grid"></div>
+          <div style="display:flex; gap:14px; flex-wrap:wrap; margin-top:14px; font-size:0.78rem; color:var(--muted);">
+            <span><span class="cal-dot" style="display:inline-block;background:var(--green);"></span> Attended</span>
+            <span><span class="cal-dot" style="display:inline-block;background:var(--red);"></span> Skipped</span>
+            <span><span class="cal-dot" style="display:inline-block;background:var(--purple);"></span> Cancelled / Holiday</span>
+            <span><span class="cal-dot" style="display:inline-block;background:var(--muted);"></span> Pending</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="selected-date-title">Select a Date</div>
+              <div class="stat-label" id="selected-date-sub"></div>
+            </div>
+            <button class="btn-purple btn-sm" id="cal-holiday-btn" onclick="toggleSelectedHoliday()">Mark Holiday</button>
+          </div>
+          <div id="cal-day-classes"></div>
+
+          <div style="border-top:1px solid var(--border); margin-top:16px; padding-top:14px;">
+            <div class="stat-label" style="margin-bottom:8px; font-weight:600;">Add Extra Class on this Day</div>
+            <div class="form-row">
+              <select id="extra-subject-select"></select>
+              <input type="time" id="extra-time-input" value="16:00" />
+            </div>
+            <button class="btn-primary btn-sm" onclick="addExtraClass()">+ Add Extra Class</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROUTINE & SUBJECTS TAB -->
+    <section id="tab-routine" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Add Subject</div>
+            <button class="btn-sm" onclick="loadSampleData()">Load Sample Semester</button>
+          </div>
+          <div class="form-row">
+            <div>
+              <label>Subject Name</label>
+              <input type="text" id="sub-name" placeholder="e.g. Data Structures" />
+            </div>
+            <div>
+              <label>Color</label>
+              <input type="color" id="sub-color" value="#4f46e5" style="height:38px; padding:3px;" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div>
+              <label>Initial Attended (if mid-sem)</label>
+              <input type="number" id="sub-init-att" value="0" min="0" />
+            </div>
+            <div>
+              <label>Initial Total Held (if mid-sem)</label>
+              <input type="number" id="sub-init-tot" value="0" min="0" />
+            </div>
+          </div>
+          <button class="btn-primary" onclick="addSubject()">+ Add Subject</button>
+
+          <div class="section-title" style="margin-top:20px;"><span>Your Subjects</span></div>
+          <div id="subjects-manage-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Weekly Routine (Synced to Calendar)</div>
+          </div>
+          <div class="form-row">
+            <div>
+              <label>Day of Week</label>
+              <select id="routine-day">
+                <option value="1">Monday</option>
+                <option value="2">Tuesday</option>
+                <option value="3">Wednesday</option>
+                <option value="4">Thursday</option>
+                <option value="5">Friday</option>
+                <option value="6">Saturday</option>
+                <option value="0">Sunday</option>
+              </select>
+            </div>
+            <div>
+              <label>Subject</label>
+              <select id="routine-subject"></select>
+            </div>
+            <div>
+              <label>Time</label>
+              <input type="time" id="routine-time" value="09:00" />
+            </div>
+          </div>
+          <button class="btn-primary" onclick="addRoutineSlot()">+ Add to Routine</button>
+
+          <div style="border-top:1px solid var(--border); margin:16px 0; padding-top:14px;">
+            <label style="font-weight:600; color:var(--text);">Upload Routine File (CSV or JSON)</label>
+            <p class="stat-label" style="margin-bottom:8px;">CSV format: <code>Day,Subject,Time</code> (e.g. <code>Monday,Data Structures,09:00</code>)</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <input type="file" id="routine-file-input" accept=".csv,.json" onchange="handleRoutineUpload(event)" style="width:auto; flex:1;" />
+              <button class="btn-sm" onclick="downloadSampleCSV()">Download CSV Template</button>
+            </div>
+          </div>
+
+          <div id="routine-list"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px;">
+        <div class="card-header">
+          <div class="card-title">Account Data & Backup</div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <button onclick="exportBackup()">Export Full Backup (JSON)</button>
+          <label class="btn" style="margin:0; cursor:pointer;">
+            Import Backup (JSON)
+            <input type="file" accept=".json" onchange="importBackup(event)" style="display:none;" />
+          </label>
+          <button class="btn-red" onclick="resetAllData()">Reset Account Data</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOLIDAYS & CANCELLED TAB -->
+    <section id="tab-holidays" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Cancelled Lectures & Holidays</div>
+            <div class="stat-label">These do not count toward total classes held and won't hurt your 75% attendance.</div>
+          </div>
+        </div>
+        <div id="holidays-log-list"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- SKIP WARNING MODAL -->
+<div class="modal-backdrop" id="skip-modal">
+  <div class="modal">
+    <div class="modal-title" style="color:var(--red);">
+      <span>&#9888; Attendance Cutoff Warning</span>
+    </div>
+    <p id="skip-modal-sub" style="font-weight:600; margin-bottom:8px;"></p>
+    <div class="alert-box alert-red" id="skip-modal-details"></div>
+    <div class="modal-actions">
+      <button onclick="closeSkipModal()">Don't Skip</button>
+      <button class="btn-red" id="confirm-skip-btn">Skip Anyway</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ==================== THEME SWITCHER ====================
+  const THEME_KEY = "attendance_theme_v1";
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem(THEME_KEY, theme);
+    const label = theme === "light" ? "Dark Mode" : "Bright Mode";
+    const b1 = document.getElementById("auth-theme-btn");
+    const b2 = document.getElementById("header-theme-btn");
+    if (b1) b1.textContent = label;
+    if (b2) b2.textContent = label;
+  }
+
+  function toggleTheme() {
+    const curr = document.documentElement.getAttribute("data-theme") || "light";
+    applyTheme(curr === "light" ? "dark" : "light");
+  }
+
+  applyTheme(localStorage.getItem(THEME_KEY) || "light");
+
+  // ==================== PHONE + PIN + NAME AUTH ====================
+  const ACCOUNTS_KEY = "attendance_accounts_v1";
+  const SESSION_KEY = "attendance_current_user_v1";
+  let authMode = "login";
+  let currentUserPhone = null;
+
+  function getAccounts() {
+    try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY)) || {}; }
+    catch { return {}; }
+  }
+
+  function saveAccounts(accounts) {
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+  }
+
+  function switchAuthMode(mode) {
+    authMode = mode;
+    document.getElementById("auth-status").innerHTML = "";
+    document.getElementById("tab-login").classList.toggle("active", mode === "login");
+    document.getElementById("tab-register").classList.toggle("active", mode === "register");
+
+    const isForgot = mode === "forgot";
+    document.getElementById("auth-tabs-bar").style.display = isForgot ? "none" : "grid";
+    document.getElementById("back-to-login-wrap").style.display = isForgot ? "block" : "none";
+    document.getElementById("name-field-wrap").style.display = mode === "register" ? "block" : "none";
+    document.getElementById("pin-field-wrap").style.display = isForgot ? "none" : "block";
+    document.getElementById("forgot-link-wrap").style.display = mode === "login" ? "flex" : "none";
+    document.getElementById("gen-pin-btn").style.display = mode === "register" ? "inline-block" : "none";
+
+    if (mode === "login") {
+      document.getElementById("auth-heading").textContent = "Welcome Back";
+      document.getElementById("auth-subheading").textContent = "Sign in with your phone number and PIN to access your attendance.";
+      document.getElementById("pin-input").type = "password";
+      document.getElementById("pin-label").textContent = "Enter Your PIN";
+      document.getElementById("auth-submit-btn").textContent = "Login";
+    } else if (mode === "register") {
+      document.getElementById("auth-heading").textContent = "Create Account";
+      document.getElementById("auth-subheading").textContent = "Enter your name, phone number, and set or generate a 4-digit PIN.";
+      document.getElementById("pin-input").type = "text";
+      document.getElementById("pin-label").textContent = "Set 4-Digit PIN (or click Generate)";
+      document.getElementById("auth-submit-btn").textContent = "Create Account & Open";
+    } else if (mode === "forgot") {
+      document.getElementById("auth-heading").textContent = "Reset Forgotten PIN";
+      document.getElementById("auth-subheading").textContent = "Enter your registered phone number to generate a new 4-digit PIN.";
+      document.getElementById("auth-submit-btn").textContent = "Generate New PIN";
+    }
+  }
+
+  function generatePin() {
+    const pin = String(Math.floor(1000 + Math.random() * 9000));
+    document.getElementById("pin-input").value = pin;
+    showAuthMsg(`Generated PIN: <strong>${pin}</strong> — save this to log in later.`, "green");
+  }
+
+  function showAuthMsg(html, type = "red") {
+    document.getElementById("auth-status").innerHTML = `<div class="alert-box alert-${type}">${html}</div>`;
+  }
+
+  function getFullPhone() {
+    const code = document.getElementById("country-code").value.trim();
+    const num = document.getElementById("phone-number").value.replace(/\D/g, "");
+    if (!code.startsWith("+") || num.length < 7) return null;
+    return code + num;
+  }
+
+  function handleAuthSubmit() {
+    const phone = getFullPhone();
+    if (!phone) return showAuthMsg("Please enter a valid country code and phone number.");
+
+    const accounts = getAccounts();
+
+    if (authMode === "forgot") {
+      if (!accounts[phone]) return showAuthMsg("No account found for this phone number.");
+      const newPin = String(Math.floor(1000 + Math.random() * 9000));
+      if (typeof accounts[phone] === "string") {
+        accounts[phone] = { name: "Student", pin: newPin };
+      } else {
+        accounts[phone].pin = newPin;
+      }
+      saveAccounts(accounts);
+      document.getElementById("pin-input").value = newPin;
+      showAuthMsg(`New PIN generated for <strong>${phone}</strong>: <strong style="font-size:1.1rem;letter-spacing:2px;">${newPin}</strong><br/>Click "Back to Login" to sign in.`, "green");
+      return;
+    }
+
+    const pin = document.getElementById("pin-input").value.trim();
+    if (!/^\d{4,6}$/.test(pin)) return showAuthMsg("PIN must be 4 to 6 digits.");
+
+    if (authMode === "register") {
+      const name = document.getElementById("user-name-input").value.trim();
+      if (!name) return showAuthMsg("Please enter your name.");
+      if (accounts[phone]) return showAuthMsg("An account with this phone number already exists. Switch to Login.");
+      accounts[phone] = { name, pin };
+      saveAccounts(accounts);
+      loginSuccess(phone);
+    } else {
+      const acc = accounts[phone];
+      if (!acc) return showAuthMsg("No account found for this number. Switch to Create Account.");
+      const storedPin = typeof acc === "string" ? acc : acc.pin;
+      if (storedPin !== pin) return showAuthMsg("Incorrect PIN. Use 'Forgot PIN?' if needed.");
+      loginSuccess(phone);
+    }
+  }
+
+  function loginSuccess(phone) {
+    localStorage.setItem(SESSION_KEY, phone);
+    openUserAccount(phone);
+  }
+
+  function openUserAccount(phone) {
+    currentUserPhone = phone;
+    const accounts = getAccounts();
+    const acc = accounts[phone];
+    const displayName = (acc && typeof acc === "object" && acc.name) ? acc.name : phone;
+    document.getElementById("logged-in-badge").textContent = `Hi, ${displayName}`;
+    document.getElementById("auth-screen").style.display = "none";
+    document.getElementById("app-shell").style.display = "block";
+    state = loadState();
+    renderAll();
+  }
+
+  function logoutUser() {
+    localStorage.removeItem(SESSION_KEY);
+    currentUserPhone = null;
+    document.getElementById("pin-input").value = "";
+    document.getElementById("auth-status").innerHTML = "";
+    document.getElementById("app-shell").style.display = "none";
+    document.getElementById("auth-screen").style.display = "flex";
+    switchAuthMode("login");
+  }
+
+  // ==================== ATTENDANCE TRACKER LOGIC ====================
+  const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  let state = { subjects: [], routine: { "0": [], "1": [], "2": [], "3": [], "4": [], "5": [], "6": [] }, records: {} };
+  let calYear = new Date().getFullYear();
+  let calMonth = new Date().getMonth();
+  let selectedDate = getTodayStr();
+  let pendingSkipAction = null;
+
+  function getStorageKey() {
+    return `attendance_tracker_v1_${currentUserPhone || "guest"}`;
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(getStorageKey());
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return {
+      subjects: [],
+      routine: { "0": [], "1": [], "2": [], "3": [], "4": [], "5": [], "6": [] },
+      records: {}
+    };
+  }
+
+  function saveState() {
+    localStorage.setItem(getStorageKey(), JSON.stringify(state));
+    renderAll();
+  }
+
+  function uid() { return Math.random().toString(36).slice(2, 10); }
+
+  function getTodayStr() {
+    const d = new Date();
+    return formatDateStr(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
+  function formatDateStr(y, m, d) {
+    return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+
+  function parseDateStr(str) {
+    const [y, m, d] = str.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function getSubjectStats(subject) {
+    let attended = Number(subject.initialAttended) || 0;
+    let total = Number(subject.initialTotal) || 0;
+    let cancelled = 0;
+
+    for (const dateStr of Object.keys(state.records)) {
+      const dayRec = state.records[dateStr];
+      if (!dayRec || !dayRec.entries) continue;
+      for (const entry of dayRec.entries) {
+        if (entry.subjectId !== subject.id) continue;
+        if (dayRec.isHoliday || entry.status === "cancelled") cancelled++;
+        else if (entry.status === "attended") { attended++; total++; }
+        else if (entry.status === "skipped") { total++; }
+      }
+    }
+
+    const pct = total > 0 ? (attended / total) * 100 : null;
+    const recoverNeeded = total === 0 ? 0 : Math.max(0, 3 * total - 4 * attended);
+    const safeSkips = total === 0 ? 0 : Math.max(0, Math.floor((4 * attended - 3 * total) / 3));
+    return { attended, total, cancelled, pct, recoverNeeded, safeSkips };
+  }
+
+  function checkSkipImpact(subjectId) {
+    const sub = state.subjects.find(s => s.id === subjectId);
+    if (!sub) return null;
+    const stats = getSubjectStats(sub);
+    const newTotal = stats.total + 1;
+    const newAttended = stats.attended;
+    const newPct = (newAttended / newTotal) * 100;
+    const willBeBelow = (4 * newAttended) < (3 * newTotal);
+    const recoverAfterSkip = Math.max(0, 3 * newTotal - 4 * newAttended);
+    return { sub, stats, newPct, willBeBelow, recoverAfterSkip };
+  }
+
+  function getDaySchedule(dateStr) {
+    const d = parseDateStr(dateStr);
+    const weekday = String(d.getDay());
+    const routineSlots = state.routine[weekday] || [];
+    const dayRec = state.records[dateStr] || { isHoliday: false, entries: [] };
+
+    const items = [];
+    for (const slot of routineSlots) {
+      const sub = state.subjects.find(s => s.id === slot.subjectId);
+      if (!sub) continue;
+      const existing = (dayRec.entries || []).find(e => e.routineSlotId === slot.id);
+      items.push({
+        routineSlotId: slot.id,
+        subjectId: slot.subjectId,
+        subjectName: sub.name,
+        color: sub.color,
+        time: slot.time,
+        status: dayRec.isHoliday ? "cancelled" : (existing ? existing.status : "pending"),
+        isExtra: false
+      });
+    }
+    for (const entry of (dayRec.entries || [])) {
+      if (entry.isExtra) {
+        const sub = state.subjects.find(s => s.id === entry.subjectId);
+        if (!sub) continue;
+        items.push({
+          routineSlotId: entry.routineSlotId,
+          subjectId: entry.subjectId,
+          subjectName: sub.name,
+          color: sub.color,
+          time: entry.time || "Extra",
+          status: dayRec.isHoliday ? "cancelled" : entry.status,
+          isExtra: true
+        });
+      }
+    }
+    items.sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+    return { isHoliday: !!dayRec.isHoliday, items };
+  }
+
+  function setClassStatus(dateStr, routineSlotId, subjectId, time, status, isExtra = false, bypassWarning = false) {
+    if (status === "skipped" && !bypassWarning) {
+      const impact = checkSkipImpact(subjectId);
+      if (impact && impact.willBeBelow) {
+        openSkipModal(impact, () => {
+          setClassStatus(dateStr, routineSlotId, subjectId, time, "skipped", isExtra, true);
+        });
+        return;
+      }
+    }
+
+    if (!state.records[dateStr]) state.records[dateStr] = { isHoliday: false, entries: [] };
+    const dayRec = state.records[dateStr];
+    if (status !== "cancelled") dayRec.isHoliday = false;
+
+    const idx = dayRec.entries.findIndex(e => e.routineSlotId === routineSlotId);
+    if (idx >= 0) dayRec.entries[idx].status = status;
+    else dayRec.entries.push({ routineSlotId, subjectId, time, status, isExtra });
+    saveState();
+  }
+
+  function markWholeDayHoliday(dateStr) {
+    const sched = getDaySchedule(dateStr);
+    if (!state.records[dateStr]) state.records[dateStr] = { isHoliday: true, entries: [] };
+    else state.records[dateStr].isHoliday = !state.records[dateStr].isHoliday;
+
+    if (state.records[dateStr].isHoliday) {
+      for (const item of sched.items) {
+        const idx = state.records[dateStr].entries.findIndex(e => e.routineSlotId === item.routineSlotId);
+        if (idx >= 0) state.records[dateStr].entries[idx].status = "cancelled";
+        else state.records[dateStr].entries.push({
+          routineSlotId: item.routineSlotId, subjectId: item.subjectId, time: item.time, status: "cancelled", isExtra: item.isExtra
+        });
+      }
+    }
+    saveState();
+  }
+
+  function toggleSelectedHoliday() { markWholeDayHoliday(selectedDate); }
+
+  function addExtraClass() {
+    const subjectId = document.getElementById("extra-subject-select").value;
+    const time = document.getElementById("extra-time-input").value || "16:00";
+    if (!subjectId) return alert("Please add a subject first.");
+    if (!state.records[selectedDate]) state.records[selectedDate] = { isHoliday: false, entries: [] };
+    state.records[selectedDate].isHoliday = false;
+    state.records[selectedDate].entries.push({ routineSlotId: "extra_" + uid(), subjectId, time, status: "pending", isExtra: true });
+    saveState();
+  }
+
+  function openSkipModal(impact, onConfirm) {
+    pendingSkipAction = onConfirm;
+    const { sub, stats, newPct, recoverAfterSkip } = impact;
+    document.getElementById("skip-modal-sub").textContent = `Subject: ${sub.name}`;
+    const currText = stats.pct === null ? "No classes held yet" : `${stats.pct.toFixed(1)}% (${stats.attended}/${stats.total})`;
+    document.getElementById("skip-modal-details").innerHTML = `
+      <div><strong>Current Attendance:</strong> ${currText}</div>
+      <div><strong>If you skip this lecture:</strong> Drops to <strong>${newPct.toFixed(1)}%</strong> (${stats.attended}/${stats.total + 1})</div>
+      <div style="margin-top:8px;">You will be below the <strong>75%</strong> cutoff and will need to attend <strong>${recoverAfterSkip} consecutive class${recoverAfterSkip === 1 ? "" : "es"}</strong> to recover.</div>
+    `;
+    document.getElementById("confirm-skip-btn").style.display = onConfirm ? "inline-block" : "none";
+    document.getElementById("skip-modal").classList.add("open");
+  }
+
+  function closeSkipModal() {
+    pendingSkipAction = null;
+    document.getElementById("skip-modal").classList.remove("open");
+  }
+
+  document.getElementById("confirm-skip-btn").addEventListener("click", () => {
+    const fn = pendingSkipAction;
+    closeSkipModal();
+    if (fn) fn();
+  });
+
+  function simulateSkip(subjectId) {
+    const impact = checkSkipImpact(subjectId);
+    if (!impact) return;
+    if (impact.willBeBelow) openSkipModal(impact, null);
+    else alert(`Safe to skip! Your attendance in ${impact.sub.name} will be ${impact.newPct.toFixed(1)}% (still >= 75%).`);
+  }
+
+  function addSubject() {
+    const name = document.getElementById("sub-name").value.trim();
+    const color = document.getElementById("sub-color").value;
+    const initialAttended = parseInt(document.getElementById("sub-init-att").value, 10) || 0;
+    const initialTotal = parseInt(document.getElementById("sub-init-tot").value, 10) || 0;
+    if (!name) return alert("Enter a subject name.");
+    if (initialAttended > initialTotal) return alert("Initial attended cannot exceed initial total.");
+
+    state.subjects.push({ id: uid(), name, color, initialAttended, initialTotal });
+    document.getElementById("sub-name").value = "";
+    document.getElementById("sub-init-att").value = "0";
+    document.getElementById("sub-init-tot").value = "0";
+    saveState();
+  }
+
+  function deleteSubject(id) {
+    if (!confirm("Delete this subject and its routine slots?")) return;
+    state.subjects = state.subjects.filter(s => s.id !== id);
+    for (const day of Object.keys(state.routine)) {
+      state.routine[day] = state.routine[day].filter(slot => slot.subjectId !== id);
+    }
+    saveState();
+  }
+
+  function addRoutineSlot() {
+    const day = document.getElementById("routine-day").value;
+    const subjectId = document.getElementById("routine-subject").value;
+    const time = document.getElementById("routine-time").value || "09:00";
+    if (!subjectId) return alert("Add a subject first.");
+    state.routine[day].push({ id: uid(), subjectId, time });
+    state.routine[day].sort((a, b) => a.time.localeCompare(b.time));
+    saveState();
+  }
+
+  function deleteRoutineSlot(day, slotId) {
+    state.routine[day] = state.routine[day].filter(s => s.id !== slotId);
+    saveState();
+  }
+
+  function handleRoutineUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const content = e.target.result;
+      try {
+        if (file.name.endsWith(".json")) {
+          const parsed = JSON.parse(content);
+          if (parsed.subjects && parsed.routine) {
+            state.subjects = parsed.subjects;
+            state.routine = parsed.routine;
+            saveState();
+            alert("Routine JSON uploaded and synced to calendar!");
+            return;
+          }
+        }
+        const lines = content.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const colors = ["#4f46e5", "#059669", "#d97706", "#ec4899", "#7c3aed", "#06b6d4"];
+        let addedCount = 0;
+
+        for (let i = 0; i < lines.length; i++) {
+          const parts = lines[i].split(",").map(p => p.trim());
+          if (parts.length < 2) continue;
+          if (i === 0 && parts[0].toLowerCase() === "day") continue;
+          const dayIdx = DAY_NAMES.findIndex(d => d.toLowerCase().startsWith(parts[0].toLowerCase().slice(0, 3)));
+          if (dayIdx === -1) continue;
+
+          const subName = parts[1];
+          const time = parts[2] || "09:00";
+          let sub = state.subjects.find(s => s.name.toLowerCase() === subName.toLowerCase());
+          if (!sub) {
+            sub = { id: uid(), name: subName, color: colors[state.subjects.length % colors.length], initialAttended: 0, initialTotal: 0 };
+            state.subjects.push(sub);
+          }
+          state.routine[String(dayIdx)].push({ id: uid(), subjectId: sub.id, time });
+          state.routine[String(dayIdx)].sort((a, b) => a.time.localeCompare(b.time));
+          addedCount++;
+        }
+        saveState();
+        alert(`Uploaded ${addedCount} routine slots and synced to calendar!`);
+      } catch {
+        alert("Could not parse routine file. Check format.");
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = "";
+  }
+
+  function downloadSampleCSV() {
+    const csv = [
+      "Day,Subject,Time",
+      "Monday,Data Structures,09:00",
+      "Monday,Operating Systems,10:00",
+      "Tuesday,Database Systems,09:00",
+      "Tuesday,Computer Networks,11:00",
+      "Wednesday,Data Structures,09:00",
+      "Thursday,Operating Systems,10:00",
+      "Friday,Database Systems,09:00",
+      "Friday,Computer Networks,14:00"
+    ].join("\n");
+    downloadFile("routine-template.csv", csv, "text/csv");
+  }
+
+  function downloadFile(filename, text, type) {
+    const blob = new Blob([text], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportBackup() {
+    downloadFile(`attendance-backup-${getTodayStr()}.json`, JSON.stringify(state, null, 2), "application/json");
+  }
+
+  function importBackup(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (!parsed.subjects || !parsed.routine || !parsed.records) throw new Error();
+        state = parsed;
+        saveState();
+        alert("Backup restored!");
+      } catch {
+        alert("Invalid backup file.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function resetAllData() {
+    if (!confirm("Erase all subjects, routine, and attendance records for this account?")) return;
+    state = { subjects: [], routine: { "0": [], "1": [], "2": [], "3": [], "4": [], "5": [], "6": [] }, records: {} };
+    saveState();
+  }
+
+  function loadSampleData() {
+    const s1 = { id: uid(), name: "Data Structures", color: "#4f46e5", initialAttended: 10, initialTotal: 12 };
+    const s2 = { id: uid(), name: "Operating Systems", color: "#059669", initialAttended: 7, initialTotal: 11 };
+    const s3 = { id: uid(), name: "Database Systems", color: "#d97706", initialAttended: 9, initialTotal: 12 };
+    const s4 = { id: uid(), name: "Computer Networks", color: "#7c3aed", initialAttended: 6, initialTotal: 10 };
+    state.subjects = [s1, s2, s3, s4];
+    state.routine = {
+      "0": [],
+      "1": [{ id: uid(), subjectId: s1.id, time: "09:00" }, { id: uid(), subjectId: s2.id, time: "10:00" }],
+      "2": [{ id: uid(), subjectId: s3.id, time: "09:00" }, { id: uid(), subjectId: s4.id, time: "11:00" }],
+      "3": [{ id: uid(), subjectId: s1.id, time: "09:00" }, { id: uid(), subjectId: s3.id, time: "14:00" }],
+      "4": [{ id: uid(), subjectId: s2.id, time: "10:00" }, { id: uid(), subjectId: s4.id, time: "11:00" }],
+      "5": [{ id: uid(), subjectId: s1.id, time: "09:00" }, { id: uid(), subjectId: s2.id, time: "10:00" }],
+      "6": [{ id: uid(), subjectId: s4.id, time: "10:00" }]
+    };
+    saveState();
+  }
+
+  function renderAll() {
+    renderDashboard();
+    renderCalendar();
+    renderSelectedDatePanel();
+    renderRoutineTab();
+    renderHolidaysTab();
+  }
+
+  function renderDashboard() {
+    const todayStr = getTodayStr();
+    const todayObj = new Date();
+    document.getElementById("today-label").textContent = `${DAY_NAMES[todayObj.getDay()]}, ${todayStr}`;
+
+    let totalAtt = 0, totalHeld = 0, belowCount = 0;
+    for (const s of state.subjects) {
+      const st = getSubjectStats(s);
+      totalAtt += st.attended;
+      totalHeld += st.total;
+      if (st.total > 0 && st.pct < 75) belowCount++;
+    }
+    const overallPct = totalHeld > 0 ? ((totalAtt / totalHeld) * 100).toFixed(1) + "%" : "—";
+    const todaySched = getDaySchedule(todayStr);
+
+    document.getElementById("summary-cards").innerHTML = `
+      <div class="card">
+        <div class="stat-label">Overall Attendance</div>
+        <div class="stat-value" style="color:${totalHeld > 0 && (totalAtt/totalHeld) < 0.75 ? 'var(--red)' : 'var(--green)'}">${overallPct}</div>
+        <div class="stat-label">${totalAtt} / ${totalHeld} classes attended</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Subjects Below 75%</div>
+        <div class="stat-value" style="color:${belowCount > 0 ? 'var(--red)' : 'var(--green)'}">${belowCount}</div>
+        <div class="stat-label">Out of ${state.subjects.length} subjects</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Today's Scheduled Classes</div>
+        <div class="stat-value">${todaySched.items.length}</div>
+        <div class="stat-label">${todaySched.isHoliday ? "Marked as Holiday" : "Synced from routine"}</div>
+      </div>
+    `;
+
+    const todayContainer = document.getElementById("today-classes-list");
+    if (todaySched.items.length === 0) {
+      todayContainer.innerHTML = `<div class="empty-state">No classes scheduled for today. Set up your timetable in <strong>Routine & Subjects</strong>.</div>`;
+    } else {
+      todayContainer.innerHTML = todaySched.items.map(item => renderLectureRow(todayStr, item)).join("");
+    }
+
+    const subContainer = document.getElementById("subject-cards");
+    if (state.subjects.length === 0) {
+      subContainer.innerHTML = `<div class="card empty-state">No subjects added yet. Go to <strong>Routine & Subjects</strong> to add subjects or load a sample semester.</div>`;
+      return;
+    }
+
+    subContainer.innerHTML = state.subjects.map(s => {
+      const st = getSubjectStats(s);
+      const pctNum = st.pct === null ? 0 : st.pct;
+      const isDanger = st.total > 0 && st.pct < 75;
+      const barColor = st.total === 0 ? "var(--muted)" : (isDanger ? "var(--red)" : "var(--green)");
+
+      let adviceHtml = "";
+      if (st.total === 0) adviceHtml = `<span class="badge badge-muted">No classes held yet</span>`;
+      else if (isDanger) adviceHtml = `<span class="badge badge-red">Attend next ${st.recoverNeeded} class${st.recoverNeeded === 1 ? "" : "es"} to reach 75%</span>`;
+      else if (st.safeSkips === 0) adviceHtml = `<span class="badge badge-amber">On the edge — don't skip next class</span>`;
+      else adviceHtml = `<span class="badge badge-green">Safe to skip ${st.safeSkips} class${st.safeSkips === 1 ? "" : "es"}</span>`;
+
+      return `
+        <div class="card">
+          <div class="card-header">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="color-dot" style="background:${s.color}"></span>
+              <span class="card-title">${escapeHtml(s.name)}</span>
+            </div>
+            <strong style="font-size:1.1rem; color:${barColor}">${st.pct === null ? "—" : st.pct.toFixed(1) + "%"}</strong>
+          </div>
+          <div class="stat-label">${st.attended} attended / ${st.total} held ${st.cancelled > 0 ? `(${st.cancelled} cancelled)` : ""}</div>
+          <div class="progress-wrap">
+            <div class="progress-fill" style="width:${Math.min(100, pctNum)}%; background:${barColor};"></div>
+            <div class="cutoff-line" title="75% Cutoff"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px;">
+            ${adviceHtml}
+            <button class="btn-sm" onclick="simulateSkip('${s.id}')">Can I skip next?</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderLectureRow(dateStr, item) {
+    const statusBadge = {
+      attended: `<span class="badge badge-green">Attended</span>`,
+      skipped: `<span class="badge badge-red">Skipped</span>`,
+      cancelled: `<span class="badge badge-purple">Cancelled / Holiday</span>`,
+      pending: `<span class="badge badge-muted">Pending</span>`
+    }[item.status];
+
+    return `
+      <div class="lecture-item">
+        <div class="lecture-info">
+          <span class="color-dot" style="background:${item.color}"></span>
+          <div>
+            <div style="font-weight:600;">${escapeHtml(item.subjectName)} ${item.isExtra ? '<span class="badge badge-muted">Extra</span>' : ''}</div>
+            <div class="stat-label">${item.time} &bull; ${statusBadge}</div>
+          </div>
+        </div>
+        <div class="lecture-actions">
+          <button class="btn-sm btn-green" onclick="setClassStatus('${dateStr}','${item.routineSlotId}','${item.subjectId}','${item.time}','attended',${item.isExtra})">Attended</button>
+          <button class="btn-sm btn-red" onclick="setClassStatus('${dateStr}','${item.routineSlotId}','${item.subjectId}','${item.time}','skipped',${item.isExtra})">Skip</button>
+          <button class="btn-sm btn-purple" onclick="setClassStatus('${dateStr}','${item.routineSlotId}','${item.subjectId}','${item.time}','cancelled',${item.isExtra})">Cancelled</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function changeMonth(delta) {
+    calMonth += delta;
+    if (calMonth < 0) { calMonth = 11; calYear--; }
+    if (calMonth > 11) { calMonth = 0; calYear++; }
+    renderCalendar();
+  }
+
+  function renderCalendar() {
+    const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    document.getElementById("cal-month-title").textContent = `${monthNames[calMonth]} ${calYear}`;
+
+    const firstDay = new Date(calYear, calMonth, 1).getDay();
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const todayStr = getTodayStr();
+
+    let html = "";
+    for (let i = 0; i < firstDay; i++) html += `<div class="cal-day empty"></div>`;
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = formatDateStr(calYear, calMonth, d);
+      const sched = getDaySchedule(dateStr);
+      const classes = ["cal-day", dateStr === selectedDate ? "selected" : "", dateStr === todayStr ? "today" : ""].filter(Boolean).join(" ");
+      const dots = sched.items.slice(0, 6).map(item => {
+        const col = { attended: "var(--green)", skipped: "var(--red)", cancelled: "var(--purple)", pending: "var(--muted)" }[item.status];
+        return `<span class="cal-dot" style="background:${col}"></span>`;
+      }).join("");
+      html += `<div class="${classes}" onclick="selectDate('${dateStr}')"><div class="cal-day-num">${d}</div><div class="cal-dots">${dots}</div></div>`;
+    }
+    document.getElementById("cal-grid").innerHTML = html;
+  }
+
+  function selectDate(dateStr) {
+    selectedDate = dateStr;
+    renderCalendar();
+    renderSelectedDatePanel();
+  }
+
+  function renderSelectedDatePanel() {
+    const d = parseDateStr(selectedDate);
+    document.getElementById("selected-date-title").textContent = `${DAY_NAMES[d.getDay()]}, ${selectedDate}`;
+    const sched = getDaySchedule(selectedDate);
+    document.getElementById("selected-date-sub").textContent = sched.isHoliday ? "Marked as Holiday" : `${sched.items.length} class(es)`;
+    document.getElementById("cal-holiday-btn").textContent = sched.isHoliday ? "Unmark Holiday" : "Mark Holiday";
+
+    const container = document.getElementById("cal-day-classes");
+    if (sched.items.length === 0) container.innerHTML = `<div class="empty-state">No classes scheduled on ${DAY_NAMES[d.getDay()]}.</div>`;
+    else container.innerHTML = sched.items.map(item => renderLectureRow(selectedDate, item)).join("");
+  }
+
+  function renderRoutineTab() {
+    const opts = state.subjects.length
+      ? state.subjects.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join("")
+      : `<option value="">-- Add a subject first --</option>`;
+    document.getElementById("routine-subject").innerHTML = opts;
+    document.getElementById("extra-subject-select").innerHTML = opts;
+
+    const subList = document.getElementById("subjects-manage-list");
+    if (state.subjects.length === 0) {
+      subList.innerHTML = `<div class="empty-state">No subjects yet.</div>`;
+    } else {
+      subList.innerHTML = state.subjects.map(s => `
+        <div class="lecture-item">
+          <div class="lecture-info">
+            <span class="color-dot" style="background:${s.color}"></span>
+            <div>
+              <div style="font-weight:600;">${escapeHtml(s.name)}</div>
+              <div class="stat-label">Initial: ${s.initialAttended}/${s.initialTotal}</div>
+            </div>
+          </div>
+          <button class="btn-sm btn-red" onclick="deleteSubject('${s.id}')">Delete</button>
+        </div>
+      `).join("");
+    }
+
+    const rList = document.getElementById("routine-list");
+    const order = ["1","2","3","4","5","6","0"];
+    let html = "";
+    for (const day of order) {
+      const slots = state.routine[day] || [];
+      if (slots.length === 0) continue;
+      html += `<div style="margin-top:12px; font-weight:700; font-size:0.88rem; color:var(--primary);">${DAY_NAMES[Number(day)]}</div>`;
+      for (const slot of slots) {
+        const sub = state.subjects.find(s => s.id === slot.subjectId);
+        if (!sub) continue;
+        html += `
+          <div class="lecture-item" style="margin-top:6px; padding:8px 12px;">
+            <div class="lecture-info">
+              <span class="color-dot" style="background:${sub.color}"></span>
+              <span><strong>${slot.time}</strong> &mdash; ${escapeHtml(sub.name)}</span>
+            </div>
+            <button class="btn-sm" onclick="deleteRoutineSlot('${day}','${slot.id}')">Remove</button>
+          </div>
+        `;
+      }
+    }
+    rList.innerHTML = html || `<div class="empty-state">No weekly routine slots added yet.</div>`;
+  }
+
+  function renderHolidaysTab() {
+    const container = document.getElementById("holidays-log-list");
+    const items = [];
+    for (const dateStr of Object.keys(state.records).sort().reverse()) {
+      const rec = state.records[dateStr];
+      if (rec.isHoliday) {
+        items.push({ dateStr, label: "Full Day Holiday" });
+      } else {
+        for (const e of (rec.entries || [])) {
+          if (e.status === "cancelled") {
+            const sub = state.subjects.find(s => s.id === e.subjectId);
+            items.push({ dateStr, label: `${sub ? sub.name : "Class"} (${e.time || ""}) Cancelled` });
+          }
+        }
+      }
+    }
+    container.innerHTML = items.length === 0
+      ? `<div class="empty-state">No cancelled classes or holidays recorded yet.</div>`
+      : items.map(it => `<div class="lecture-item"><div><strong>${it.dateStr}</strong> &mdash; ${escapeHtml(it.label)}</div><span class="badge badge-purple">Excluded from total</span></div>`).join("");
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  }
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  // Auto-login across tab closes until Logout is clicked
+  const savedSession = localStorage.getItem(SESSION_KEY);
+  if (savedSession) openUserAccount(savedSession);
+</script>
+</body>
+</html>
