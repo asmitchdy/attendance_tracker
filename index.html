@@ -4,7 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>College Attendance Tracker (75% Cutoff)</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Firebase App + Firestore SDKs (Never blocked by Indian ISPs) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <style>
     :root, [data-theme="light"] {
       --bg: #f1f5f9;
@@ -605,14 +607,23 @@
 </div>
 
 <script>
-  // ==================== SUPABASE CLOUD CONFIG ====================
-  const SUPABASE_URL = "https://ttoxllkqqkiyxewqfwoc.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_PzMCnmoOHkD0Ok00Dd2ylQ_fERjyttk"; // <-- Paste sb_publishable_... here
-  // ===============================================================
+  // ==================== PASTE YOUR FIREBASE CONFIG HERE ====================
+  const firebaseConfig = {
+    apiKey: "AIzaSyBFesMduo0JOfHT4ipwKKv6PTySrnBDs6g",
+    authDomain: "attendance-tracker-7a96b.firebaseapp.com",
+    projectId: "attendance-tracker-7a96b",
+    storageBucket: "attendance-tracker-7a96b.firebasestorage.app",
+    messagingSenderId: "241059332662",
+    appId: "1:241059332662:web:d4fa6cdc317eb0ace54e97"
+  };
+  // =========================================================================
 
-  const db = (SUPABASE_KEY && !SUPABASE_KEY.includes("PASTE YOUR") && window.supabase)
-    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
-    : null;
+  const isConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("PASTE_YOUR") && typeof firebase !== "undefined";
+  let db = null;
+  if (isConfigured) {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+  }
 
   // ==================== THEME SWITCHER ====================
   const THEME_KEY = "attendance_theme_v1";
@@ -634,7 +645,7 @@
 
   applyTheme(localStorage.getItem(THEME_KEY) || "light");
 
-  // ==================== CLOUD PHONE + PIN + NAME AUTH ====================
+  // ==================== FIRESTORE PHONE + PIN + NAME AUTH ====================
   const SESSION_KEY = "attendance_cloud_session_v1";
   let authMode = "login";
   let currentUserPhone = null;
@@ -692,7 +703,7 @@
 
   async function handleAuthSubmit() {
     if (!db) {
-      return showAuthMsg("Supabase Publishable key is not pasted in index.html yet.");
+      return showAuthMsg("Firebase config is not pasted in index.html yet.");
     }
 
     const phone = getFullPhone();
@@ -704,14 +715,14 @@
     btn.textContent = "Please wait...";
 
     try {
+      const accountRef = db.collection("accounts").doc(phone);
+
       if (authMode === "forgot") {
-        const { data: acc, error } = await db.from("accounts").select("phone").eq("phone", phone).maybeSingle();
-        if (error) throw error;
-        if (!acc) return showAuthMsg("No account found for this phone number.");
+        const snap = await accountRef.get();
+        if (!snap.exists) return showAuthMsg("No account found for this phone number.");
 
         const newPin = String(Math.floor(1000 + Math.random() * 9000));
-        const { error: upErr } = await db.from("accounts").update({ pin: newPin }).eq("phone", phone);
-        if (upErr) throw upErr;
+        await accountRef.update({ pin: newPin });
 
         document.getElementById("pin-input").value = newPin;
         showAuthMsg(`New PIN generated for <strong>${phone}</strong>: <strong style="font-size:1.1rem;letter-spacing:2px;">${newPin}</strong><br/>Click "Back to Login" to sign in.`, "green");
@@ -725,24 +736,21 @@
         const name = document.getElementById("user-name-input").value.trim();
         if (!name) return showAuthMsg("Please enter your name.");
 
-        const { data: existing, error: chkErr } = await db.from("accounts").select("phone").eq("phone", phone).maybeSingle();
-        if (chkErr) throw chkErr;
-        if (existing) return showAuthMsg("An account with this phone number already exists. Switch to Login.");
+        const snap = await accountRef.get();
+        if (snap.exists) return showAuthMsg("An account with this phone number already exists. Switch to Login.");
 
-        const { error: insErr } = await db.from("accounts").insert({ phone, name, pin });
-        if (insErr) throw insErr;
-
+        await accountRef.set({ phone, name, pin });
         loginSuccess(phone, name);
       } else {
-        const { data: acc, error } = await db.from("accounts").select("*").eq("phone", phone).maybeSingle();
-        if (error) throw error;
-        if (!acc) return showAuthMsg("No account found for this number. Switch to Create Account.");
+        const snap = await accountRef.get();
+        if (!snap.exists) return showAuthMsg("No account found for this number. Switch to Create Account.");
+        const acc = snap.data();
         if (acc.pin !== pin) return showAuthMsg("Incorrect PIN. Use 'Forgot PIN?' if needed.");
 
         loginSuccess(phone, acc.name);
       }
     } catch (err) {
-      showAuthMsg(err.message || "Connection error. Check your internet and Supabase setup.");
+      showAuthMsg(err.message || "Connection error. Check your internet and Firestore rules.");
     } finally {
       btn.disabled = false;
       btn.textContent = origText;
@@ -761,7 +769,6 @@
     document.getElementById("auth-screen").style.display = "none";
     document.getElementById("app-shell").style.display = "block";
 
-    // Load local cache immediately, then sync from Supabase cloud
     state = loadLocalCache();
     renderAll();
     await loadFromCloud();
@@ -811,10 +818,9 @@
     if (!db || !currentUserPhone) return;
     setSyncPill("Syncing...", false);
     try {
-      const { data, error } = await db.from("attendance_data").select("data").eq("phone", currentUserPhone).maybeSingle();
-      if (error) throw error;
-      if (data && data.data) {
-        state = data.data;
+      const snap = await db.collection("attendance_data").doc(currentUserPhone).get();
+      if (snap.exists && snap.data().data) {
+        state = snap.data().data;
         localStorage.setItem(getStorageKey(), JSON.stringify(state));
         renderAll();
       }
@@ -830,12 +836,9 @@
 
     if (db && currentUserPhone) {
       setSyncPill("Saving...", false);
-      db.from("attendance_data")
-        .upsert({ phone: currentUserPhone, data: state })
-        .then(({ error }) => {
-          if (error) setSyncPill("Sync Error", false);
-          else setSyncPill("Cloud Synced", true);
-        });
+      db.collection("attendance_data").doc(currentUserPhone).set({ data: state })
+        .then(() => setSyncPill("Cloud Synced", true))
+        .catch(() => setSyncPill("Sync Error", false));
     }
   }
 
