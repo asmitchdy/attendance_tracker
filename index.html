@@ -4,15 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>College Attendance Tracker (75% Cutoff)</title>
-  <!-- Firebase App + Firestore SDKs (Never blocked by Indian ISPs) -->
+  <!-- Firebase App + Firestore SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <style>
     :root, [data-theme="light"] {
       --bg: #f1f5f9;
-      --surface: #ffffff;
+      --surface: rgba(255, 255, 255, 0.92);
       --surface-2: #f8fafc;
-      --border: #e2e8f0;
+      --border: #dbe3ee;
       --text: #0f172a;
       --muted: #64748b;
       --primary: #4f46e5;
@@ -25,18 +25,19 @@
       --red-bg: rgba(239, 68, 68, 0.12);
       --purple: #7c3aed;
       --purple-bg: rgba(139, 92, 246, 0.12);
-      --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
-      --shadow-hover: 0 14px 34px rgba(79, 70, 229, 0.14);
-      --header-bg: rgba(255, 255, 255, 0.85);
+      --shadow: 0 8px 26px rgba(15, 23, 42, 0.05);
+      --shadow-hover: 0 12px 32px rgba(79, 70, 229, 0.14);
+      --header-bg: rgba(255, 255, 255, 0.82);
       --cutoff-line: #0f172a;
+      --grid-dot: rgba(100, 116, 139, 0.18);
       --radius: 14px;
     }
 
     [data-theme="dark"] {
-      --bg: #0b1120;
-      --surface: #1e293b;
-      --surface-2: #273449;
-      --border: #334155;
+      --bg: #070d19;
+      --surface: rgba(19, 28, 46, 0.9);
+      --surface-2: #1a263e;
+      --border: #2a3958;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --primary: #6366f1;
@@ -49,22 +50,30 @@
       --red-bg: rgba(239, 68, 68, 0.15);
       --purple: #a855f7;
       --purple-bg: rgba(168, 85, 247, 0.15);
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-      --shadow-hover: 0 14px 34px rgba(99, 102, 241, 0.22);
-      --header-bg: rgba(15, 23, 42, 0.85);
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+      --shadow-hover: 0 12px 34px rgba(34, 211, 238, 0.16);
+      --header-bg: rgba(11, 18, 34, 0.85);
       --cutoff-line: #ffffff;
+      --grid-dot: rgba(148, 163, 184, 0.14);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+      background-size: 24px 24px;
       color: var(--text);
       line-height: 1.5;
       min-height: 100vh;
       padding-bottom: 48px;
-      transition: background 0.25s ease, color 0.25s ease;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
     }
 
     @keyframes gradientFlow {
@@ -81,6 +90,11 @@
     @keyframes floatOrb2 {
       0%, 100% { transform: translate(0, 0) scale(1); }
       50% { transform: translate(-35px, 35px) scale(1.1); }
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
     }
 
     .motion-gradient {
@@ -100,8 +114,6 @@
       justify-content: center;
       padding: 20px;
       overflow: hidden;
-      background-image: radial-gradient(var(--border) 1px, transparent 1px);
-      background-size: 26px 26px;
     }
 
     .bg-orb {
@@ -146,7 +158,7 @@
       width: 100%;
       max-width: 425px;
       box-shadow: var(--shadow);
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(14px);
     }
 
     .auth-title { font-size: 1.45rem; font-weight: 800; margin-bottom: 4px; }
@@ -191,25 +203,31 @@
     }
     .text-link:hover { text-decoration: underline; filter: none; }
 
-    /* ==================== APP SHELL ==================== */
-    #app-shell { display: none; }
+    /* ==================== FULL-WIDTH TECH APP SHELL ==================== */
+    #app-shell { display: none; width: 100%; }
 
     header {
       background: var(--header-bg);
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
       position: sticky; top: 0; z-index: 50;
+      width: 100%;
     }
 
     .header-inner {
-      max-width: 1120px; margin: 0 auto; padding: 13px 20px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      width: 100%;
+      padding: 12px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
 
     .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .brand h1 { font-size: 1.15rem; font-weight: 800; }
+    .brand h1 { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.3px; }
 
-    .cutoff-pill { font-size: 0.74rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+    .cutoff-pill { font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; letter-spacing: 0.4px; text-transform: uppercase; }
 
     .user-pill {
       font-size: 0.8rem; font-weight: 600; padding: 5px 12px;
@@ -217,49 +235,106 @@
     }
 
     .sync-pill {
-      font-size: 0.72rem; font-weight: 600; padding: 3px 9px;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.72rem; font-weight: 700; padding: 4px 10px;
       border-radius: 999px; background: var(--green-bg); color: var(--green);
+      letter-spacing: 0.3px;
+    }
+    .sync-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+      animation: pulseDot 2s ease-in-out infinite;
     }
 
-    nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
     .tab-btn {
       background: transparent; border: 1px solid transparent; color: var(--muted);
-      padding: 8px 14px; border-radius: 9px; cursor: pointer; font-size: 0.88rem; font-weight: 600;
+      padding: 8px 15px; border-radius: 9px; cursor: pointer; font-size: 0.88rem; font-weight: 600;
       transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
     .tab-btn:hover {
       color: var(--text); background: var(--surface-2); border-color: var(--border);
-      transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      transform: translateY(-2px); box-shadow: 0 4px 14px rgba(79, 70, 229, 0.12);
     }
 
     .tab-btn.active {
       background: linear-gradient(120deg, #4f46e5, #06b6d4, #8b5cf6);
       background-size: 220% 220%;
       animation: gradientFlow 6s ease infinite;
-      color: #fff; box-shadow: 0 5px 16px rgba(79, 70, 229, 0.3); transform: translateY(-1px);
+      color: #fff; box-shadow: 0 5px 18px rgba(79, 70, 229, 0.32); transform: translateY(-1px);
     }
 
-    main { max-width: 1120px; margin: 24px auto; padding: 0 20px; }
+    main {
+      width: 100%;
+      padding: 24px 28px;
+    }
 
-    .tab-panel { display: none; animation: fadeIn 0.2s ease; }
+    @media (max-width: 640px) {
+      .header-inner, main { padding: 14px 14px; }
+    }
+
+    .tab-panel { display: none; animation: fadeIn 0.2s ease; width: 100%; }
     .tab-panel.active { display: block; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 22px;
+      width: 100%;
+    }
+    @media (max-width: 860px) { .grid-3 { grid-template-columns: 1fr; } }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+      width: 100%;
+    }
+
+    .lecture-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 12px;
+      width: 100%;
+    }
+
+    @media (max-width: 480px) {
+      .grid-2, .lecture-grid { grid-template-columns: 1fr; }
+    }
 
     .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 18px; box-shadow: var(--shadow); transition: transform 0.2s ease, box-shadow 0.2s ease;
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
-    .card:hover { box-shadow: var(--shadow-hover); }
+    .card:hover {
+      box-shadow: var(--shadow-hover);
+      border-color: rgba(99, 102, 241, 0.45);
+      transform: translateY(-2px);
+    }
 
-    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; }
-    .card-title { font-size: 1rem; font-weight: 700; }
+    .hud-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--primary);
+      opacity: 0.85;
+    }
+
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; flex-wrap: wrap; }
+    .card-title { font-size: 1.02rem; font-weight: 700; }
     .stat-label { font-size: 0.82rem; color: var(--muted); }
-    .stat-value { font-size: 1.9rem; font-weight: 800; margin-top: 4px; }
+    .stat-value { font-size: 2rem; font-weight: 800; margin: 4px 0; }
 
     .badge { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
     .badge-green { background: var(--green-bg); color: var(--green); }
@@ -273,13 +348,13 @@
       padding: 8px 12px; border: 1px solid var(--border); background: var(--surface-2);
       color: var(--text); cursor: pointer; transition: all 0.18s ease;
     }
-    button:hover, .btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
+    button:hover, .btn:hover { transform: translateY(-1px); border-color: var(--primary); }
     button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
     .btn-primary {
       background: linear-gradient(120deg, #4f46e5, #06b6d4, #6366f1);
       background-size: 220% 220%;
       animation: gradientFlow 6s ease infinite;
-      border: none; color: #fff; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25);
+      border: none; color: #fff; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.28);
     }
     .btn-green { background: var(--green-bg); border-color: rgba(16,185,129,0.35); color: var(--green); }
     .btn-red { background: var(--red-bg); border-color: rgba(239,68,68,0.35); color: var(--red); }
@@ -296,37 +371,37 @@
     label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
 
-    .progress-wrap { position: relative; height: 10px; background: var(--bg); border-radius: 999px; overflow: visible; margin: 10px 0; border: 1px solid var(--border); }
-    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
-    .cutoff-line { position: absolute; left: 75%; top: -4px; bottom: -4px; width: 2px; background: var(--cutoff-line); opacity: 0.75; }
+    .progress-wrap { position: relative; height: 11px; background: var(--bg); border-radius: 999px; overflow: visible; margin: 12px 0; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+    .cutoff-line { position: absolute; left: 75%; top: -4px; bottom: -4px; width: 2px; background: var(--cutoff-line); opacity: 0.8; }
 
     .lecture-item {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 10px; padding: 12px; background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: 10px; margin-bottom: 10px; transition: transform 0.15s ease;
+      gap: 10px; padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 11px; transition: transform 0.15s ease, border-color 0.15s ease;
     }
-    .lecture-item:hover { transform: translateX(2px); }
+    .lecture-item:hover { transform: translateY(-2px); border-color: rgba(99, 102, 241, 0.45); }
     .lecture-info { display: flex; align-items: center; gap: 10px; }
     .color-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
     .lecture-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 
-    .calendar-layout { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
-    @media (max-width: 820px) { .calendar-layout { grid-template-columns: 1fr; } }
+    .calendar-layout { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; width: 100%; }
+    @media (max-width: 920px) { .calendar-layout { grid-template-columns: 1fr; } }
 
-    .cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-    .cal-weekdays div { text-align: center; font-size: 0.78rem; color: var(--muted); padding-bottom: 6px; font-weight: 700; }
+    .cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+    .cal-weekdays div { text-align: center; font-size: 0.78rem; color: var(--muted); padding-bottom: 6px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
     .cal-day {
-      aspect-ratio: 1 / 1; background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: 9px; padding: 6px; cursor: pointer; display: flex; flex-direction: column;
-      justify-content: space-between; transition: 0.15s; min-height: 54px;
+      aspect-ratio: 1 / 0.88; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px; cursor: pointer; display: flex; flex-direction: column;
+      justify-content: space-between; transition: 0.15s; min-height: 58px;
     }
     .cal-day:hover { border-color: var(--primary); transform: translateY(-2px); }
     .cal-day.empty { background: transparent; border-color: transparent; cursor: default; transform: none; }
     .cal-day.selected { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(79,70,229,0.28); }
     .cal-day.today { border-color: var(--amber); }
-    .cal-day-num { font-size: 0.82rem; font-weight: 700; }
-    .cal-dots { display: flex; gap: 3px; flex-wrap: wrap; }
-    .cal-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .cal-day-num { font-size: 0.85rem; font-weight: 700; font-family: ui-monospace, monospace; }
+    .cal-dots { display: flex; gap: 4px; flex-wrap: wrap; }
+    .cal-dot { width: 7px; height: 7px; border-radius: 50%; }
 
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px);
@@ -344,7 +419,7 @@
     .alert-red { background: var(--red-bg); border: 1px solid rgba(239,68,68,0.35); color: var(--red); }
     .alert-green { background: var(--green-bg); border: 1px solid rgba(16,185,129,0.35); color: var(--green); }
 
-    .empty-state { text-align: center; padding: 28px 16px; color: var(--muted); font-size: 0.9rem; }
+    .empty-state { grid-column: 1 / -1; text-align: center; padding: 28px 16px; color: var(--muted); font-size: 0.9rem; }
     .section-title { font-size: 1.05rem; font-weight: 700; margin: 22px 0 12px; display: flex; align-items: center; justify-content: space-between; }
   </style>
 </head>
@@ -411,7 +486,7 @@
         <h1>Attendance Tracker</h1>
         <span class="cutoff-pill motion-gradient">75% Cutoff</span>
         <span class="user-pill" id="logged-in-badge"></span>
-        <span class="sync-pill" id="sync-status-pill">Cloud Synced</span>
+        <span class="sync-pill" id="sync-status-pill"><span class="sync-dot"></span><span>Cloud Synced</span></span>
       </div>
       <nav>
         <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
@@ -425,40 +500,43 @@
   </header>
 
   <main>
+    <!-- DASHBOARD TAB -->
     <section id="tab-dashboard" class="tab-panel active">
       <div class="grid-3" id="summary-cards"></div>
 
       <div class="card" style="margin-bottom: 22px;">
         <div class="card-header">
           <div>
-            <div class="card-title">Today's Classes (<span id="today-label"></span>)</div>
+            <span class="hud-tag">SCHEDULE.TODAY</span>
+            <div class="card-title">Today's Classes (<span class="mono" id="today-label"></span>)</div>
             <div class="stat-label">Synced automatically from your weekly routine</div>
           </div>
           <button class="btn-purple btn-sm" onclick="markWholeDayHoliday(getTodayStr())">Mark Today Holiday</button>
         </div>
-        <div id="today-classes-list"></div>
+        <div class="lecture-grid" id="today-classes-list"></div>
       </div>
 
       <div class="section-title">
         <span>Subjects Overview</span>
-        <span class="stat-label">Marker line on bar = 75% cutoff</span>
+        <span class="stat-label mono">THRESHOLD: 75.0%</span>
       </div>
       <div class="grid-2" id="subject-cards"></div>
     </section>
 
+    <!-- CALENDAR TAB -->
     <section id="tab-calendar" class="tab-panel">
       <div class="calendar-layout">
         <div class="card">
           <div class="card-header">
             <button class="btn-sm" onclick="changeMonth(-1)">&larr; Prev</button>
-            <div class="card-title" id="cal-month-title"></div>
+            <div class="card-title mono" id="cal-month-title"></div>
             <button class="btn-sm" onclick="changeMonth(1)">Next &rarr;</button>
           </div>
           <div class="cal-weekdays">
             <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
           </div>
           <div class="cal-grid" id="cal-grid"></div>
-          <div style="display:flex; gap:14px; flex-wrap:wrap; margin-top:14px; font-size:0.78rem; color:var(--muted);">
+          <div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:16px; font-size:0.78rem; color:var(--muted);">
             <span><span class="cal-dot" style="display:inline-block;background:var(--green);"></span> Attended</span>
             <span><span class="cal-dot" style="display:inline-block;background:var(--red);"></span> Skipped</span>
             <span><span class="cal-dot" style="display:inline-block;background:var(--purple);"></span> Cancelled / Holiday</span>
@@ -469,12 +547,13 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <div class="card-title" id="selected-date-title">Select a Date</div>
+              <span class="hud-tag">DATE.INSPECTOR</span>
+              <div class="card-title mono" id="selected-date-title">Select a Date</div>
               <div class="stat-label" id="selected-date-sub"></div>
             </div>
             <button class="btn-purple btn-sm" id="cal-holiday-btn" onclick="toggleSelectedHoliday()">Mark Holiday</button>
           </div>
-          <div id="cal-day-classes"></div>
+          <div id="cal-day-classes" style="display:grid; gap:10px;"></div>
 
           <div style="border-top:1px solid var(--border); margin-top:16px; padding-top:14px;">
             <div class="stat-label" style="margin-bottom:8px; font-weight:600;">Add Extra Class on this Day</div>
@@ -488,11 +567,15 @@
       </div>
     </section>
 
+    <!-- ROUTINE & SUBJECTS TAB -->
     <section id="tab-routine" class="tab-panel">
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
-            <div class="card-title">Add Subject</div>
+            <div>
+              <span class="hud-tag">CONFIG.SUBJECTS</span>
+              <div class="card-title">Add Subject</div>
+            </div>
             <button class="btn-sm" onclick="loadSampleData()">Load Sample Semester</button>
           </div>
           <div class="form-row">
@@ -518,12 +601,15 @@
           <button class="btn-primary" onclick="addSubject()">+ Add Subject</button>
 
           <div class="section-title" style="margin-top:20px;"><span>Your Subjects</span></div>
-          <div id="subjects-manage-list"></div>
+          <div class="lecture-grid" id="subjects-manage-list"></div>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <div class="card-title">Weekly Routine (Synced to Calendar)</div>
+            <div>
+              <span class="hud-tag">CONFIG.TIMETABLE</span>
+              <div class="card-title">Weekly Routine (Synced to Calendar)</div>
+            </div>
           </div>
           <div class="form-row">
             <div>
@@ -564,7 +650,10 @@
 
       <div class="card" style="margin-top:18px;">
         <div class="card-header">
-          <div class="card-title">Account Data & Backup</div>
+          <div>
+            <span class="hud-tag">DATA.BACKUP</span>
+            <div class="card-title">Account Data & Backup</div>
+          </div>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
           <button onclick="exportBackup()">Export Full Backup (JSON)</button>
@@ -577,15 +666,17 @@
       </div>
     </section>
 
+    <!-- HOLIDAYS & CANCELLED TAB -->
     <section id="tab-holidays" class="tab-panel">
       <div class="card">
         <div class="card-header">
           <div>
+            <span class="hud-tag">LOG.EXCLUSIONS</span>
             <div class="card-title">Cancelled Lectures & Holidays</div>
             <div class="stat-label">These do not count toward total classes held and won't hurt your 75% attendance.</div>
           </div>
         </div>
-        <div id="holidays-log-list"></div>
+        <div class="lecture-grid" id="holidays-log-list"></div>
       </div>
     </section>
   </main>
@@ -607,7 +698,7 @@
 </div>
 
 <script>
-  // ==================== PASTE YOUR FIREBASE CONFIG HERE ====================
+  // ==================== FIREBASE CONFIG ====================
   const firebaseConfig = {
     apiKey: "AIzaSyBFesMduo0JOfHT4ipwKKv6PTySrnBDs6g",
     authDomain: "attendance-tracker-7a96b.firebaseapp.com",
@@ -616,11 +707,9 @@
     messagingSenderId: "241059332662",
     appId: "1:241059332662:web:d4fa6cdc317eb0ace54e97"
   };
-  // =========================================================================
 
-  const isConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("PASTE_YOUR") && typeof firebase !== "undefined";
   let db = null;
-  if (isConfigured) {
+  if (typeof firebase !== "undefined") {
     firebase.initializeApp(firebaseConfig);
     db = firebase.firestore();
   }
@@ -702,9 +791,7 @@
   }
 
   async function handleAuthSubmit() {
-    if (!db) {
-      return showAuthMsg("Firebase config is not pasted in index.html yet.");
-    }
+    if (!db) return showAuthMsg("Firebase SDK failed to load. Check your internet.");
 
     const phone = getFullPhone();
     if (!phone) return showAuthMsg("Please enter a valid country code and phone number.");
@@ -801,7 +888,7 @@
   function setSyncPill(text, isOk = true) {
     const pill = document.getElementById("sync-status-pill");
     if (!pill) return;
-    pill.textContent = text;
+    pill.innerHTML = `<span class="sync-dot"></span><span>${text}</span>`;
     pill.style.background = isOk ? "var(--green-bg)" : "var(--amber-bg)";
     pill.style.color = isOk ? "var(--green)" : "var(--amber)";
   }
@@ -1190,19 +1277,19 @@
 
     document.getElementById("summary-cards").innerHTML = `
       <div class="card">
-        <div class="stat-label">Overall Attendance</div>
-        <div class="stat-value" style="color:${totalHeld > 0 && (totalAtt/totalHeld) < 0.75 ? 'var(--red)' : 'var(--green)'}">${overallPct}</div>
-        <div class="stat-label">${totalAtt} / ${totalHeld} classes attended</div>
+        <span class="hud-tag">SYS.OVERALL</span>
+        <div class="stat-value mono" style="color:${totalHeld > 0 && (totalAtt/totalHeld) < 0.75 ? 'var(--red)' : 'var(--green)'}">${overallPct}</div>
+        <div class="stat-label mono">${totalAtt} / ${totalHeld} classes attended</div>
       </div>
       <div class="card">
-        <div class="stat-label">Subjects Below 75%</div>
-        <div class="stat-value" style="color:${belowCount > 0 ? 'var(--red)' : 'var(--green)'}">${belowCount}</div>
-        <div class="stat-label">Out of ${state.subjects.length} subjects</div>
+        <span class="hud-tag">RISK.MONITOR</span>
+        <div class="stat-value mono" style="color:${belowCount > 0 ? 'var(--red)' : 'var(--green)'}">${belowCount}</div>
+        <div class="stat-label">Subjects below 75% (out of ${state.subjects.length})</div>
       </div>
       <div class="card">
-        <div class="stat-label">Today's Scheduled Classes</div>
-        <div class="stat-value">${todaySched.items.length}</div>
-        <div class="stat-label">${todaySched.isHoliday ? "Marked as Holiday" : "Synced from routine"}</div>
+        <span class="hud-tag">TODAY.SYNC</span>
+        <div class="stat-value mono">${todaySched.items.length}</div>
+        <div class="stat-label">${todaySched.isHoliday ? "Marked as Holiday" : "Classes scheduled today"}</div>
       </div>
     `;
 
@@ -1238,9 +1325,9 @@
               <span class="color-dot" style="background:${s.color}"></span>
               <span class="card-title">${escapeHtml(s.name)}</span>
             </div>
-            <strong style="font-size:1.1rem; color:${barColor}">${st.pct === null ? "—" : st.pct.toFixed(1) + "%"}</strong>
+            <strong class="mono" style="font-size:1.15rem; color:${barColor}">${st.pct === null ? "—" : st.pct.toFixed(1) + "%"}</strong>
           </div>
-          <div class="stat-label">${st.attended} attended / ${st.total} held ${st.cancelled > 0 ? `(${st.cancelled} cancelled)` : ""}</div>
+          <div class="stat-label mono">${st.attended} attended / ${st.total} held ${st.cancelled > 0 ? `(${st.cancelled} cancelled)` : ""}</div>
           <div class="progress-wrap">
             <div class="progress-fill" style="width:${Math.min(100, pctNum)}%; background:${barColor};"></div>
             <div class="cutoff-line" title="75% Cutoff"></div>
@@ -1268,7 +1355,7 @@
           <span class="color-dot" style="background:${item.color}"></span>
           <div>
             <div style="font-weight:600;">${escapeHtml(item.subjectName)} ${item.isExtra ? '<span class="badge badge-muted">Extra</span>' : ''}</div>
-            <div class="stat-label">${item.time} &bull; ${statusBadge}</div>
+            <div class="stat-label mono">${item.time} &bull; ${statusBadge}</div>
           </div>
         </div>
         <div class="lecture-actions">
@@ -1346,7 +1433,7 @@
             <span class="color-dot" style="background:${s.color}"></span>
             <div>
               <div style="font-weight:600;">${escapeHtml(s.name)}</div>
-              <div class="stat-label">Initial: ${s.initialAttended}/${s.initialTotal}</div>
+              <div class="stat-label mono">Initial: ${s.initialAttended}/${s.initialTotal}</div>
             </div>
           </div>
           <button class="btn-sm btn-red" onclick="deleteSubject('${s.id}')">Delete</button>
@@ -1360,20 +1447,21 @@
     for (const day of order) {
       const slots = state.routine[day] || [];
       if (slots.length === 0) continue;
-      html += `<div style="margin-top:12px; font-weight:700; font-size:0.88rem; color:var(--primary);">${DAY_NAMES[Number(day)]}</div>`;
+      html += `<div style="margin-top:14px; font-weight:700; font-size:0.88rem; color:var(--primary);">${DAY_NAMES[Number(day)]}</div><div class="lecture-grid" style="margin-top:6px;">`;
       for (const slot of slots) {
         const sub = state.subjects.find(s => s.id === slot.subjectId);
         if (!sub) continue;
         html += `
-          <div class="lecture-item" style="margin-top:6px; padding:8px 12px;">
+          <div class="lecture-item" style="padding:8px 12px;">
             <div class="lecture-info">
               <span class="color-dot" style="background:${sub.color}"></span>
-              <span><strong>${slot.time}</strong> &mdash; ${escapeHtml(sub.name)}</span>
+              <span><strong class="mono">${slot.time}</strong> &mdash; ${escapeHtml(sub.name)}</span>
             </div>
             <button class="btn-sm" onclick="deleteRoutineSlot('${day}','${slot.id}')">Remove</button>
           </div>
         `;
       }
+      html += `</div>`;
     }
     rList.innerHTML = html || `<div class="empty-state">No weekly routine slots added yet.</div>`;
   }
@@ -1396,7 +1484,7 @@
     }
     container.innerHTML = items.length === 0
       ? `<div class="empty-state">No cancelled classes or holidays recorded yet.</div>`
-      : items.map(it => `<div class="lecture-item"><div><strong>${it.dateStr}</strong> &mdash; ${escapeHtml(it.label)}</div><span class="badge badge-purple">Excluded from total</span></div>`).join("");
+      : items.map(it => `<div class="lecture-item"><div><strong class="mono">${it.dateStr}</strong> &mdash; ${escapeHtml(it.label)}</div><span class="badge badge-purple">Excluded from total</span></div>`).join("");
   }
 
   function escapeHtml(str) {
